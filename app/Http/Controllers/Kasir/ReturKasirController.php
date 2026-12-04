@@ -36,32 +36,50 @@ class ReturKasirController extends Controller
         ]);
     }
 
+    /**
+     * Satu struk bisa diretur beberapa barang sekaligus; tiap barang jadi satu nota retur.
+     */
     public function store(Request $request, PengajuanRetur $pengajuanRetur): RedirectResponse
     {
         $validated = $request->validate([
             'no_transaksi' => ['required', 'string', 'max:30'],
-            'kode_barang' => ['required', 'string', 'max:30'],
-            'jumlah' => ['required', 'integer', 'min:1'],
-            'alasan' => ['required', 'in:rusak,kedaluwarsa,salah_beli'],
-            'keterangan' => ['nullable', 'string', 'max:200'],
             'tindakan' => ['required', 'in:uang_kembali,tukar_barang'],
-            'layak_jual' => ['required', 'boolean'],
+            'barang' => ['required', 'array', 'min:1'],
+            'barang.*.kode_barang' => ['required', 'string', 'max:30'],
+            'barang.*.jumlah' => ['nullable', 'integer', 'min:0'],
+            'barang.*.alasan' => ['required', 'in:rusak,kedaluwarsa,salah_beli'],
+            'barang.*.keterangan' => ['nullable', 'string', 'max:200'],
+            'barang.*.layak_jual' => ['required', 'boolean'],
         ], [
             'no_transaksi.required' => 'Retur butuh nomor transaksi yang ada di struk.',
         ]);
 
-        $label = ['rusak' => 'Rusak', 'kedaluwarsa' => 'Kedaluwarsa', 'salah_beli' => 'Salah beli'][$validated['alasan']];
+        $label = ['rusak' => 'Rusak', 'kedaluwarsa' => 'Kedaluwarsa', 'salah_beli' => 'Salah beli'];
 
-        $retur = $pengajuanRetur->ajukan([
-            'no_transaksi' => $validated['no_transaksi'],
-            'kode_barang' => $validated['kode_barang'],
-            'jumlah' => (int) $validated['jumlah'],
-            'alasan' => trim($label.(filled($validated['keterangan'] ?? null) ? ': '.$validated['keterangan'] : '')),
-            'tindakan' => $validated['tindakan'],
-            'layak_jual' => (bool) $validated['layak_jual'],
-            'diajukan_oleh' => $request->user()->id,
-        ]);
+        $daftarBarang = collect($validated['barang'])
+            ->filter(fn (array $baris): bool => (int) ($baris['jumlah'] ?? 0) > 0)
+            ->map(fn (array $baris): array => [
+                'kode_barang' => $baris['kode_barang'],
+                'jumlah' => (int) $baris['jumlah'],
+                'alasan' => trim($label[$baris['alasan']].(filled($baris['keterangan'] ?? null) ? ': '.$baris['keterangan'] : '')),
+                'layak_jual' => (bool) $baris['layak_jual'],
+            ])
+            ->values()
+            ->all();
 
-        return redirect()->route('kasir.retur.index')->with('status', "Retur {$retur->no_retur} sudah dikirim ke pemilik untuk disetujui.");
+        if ($daftarBarang === []) {
+            return back()->withInput()->withErrors(['barang' => 'Isi jumlah retur minimal untuk satu barang.']);
+        }
+
+        $daftarRetur = $pengajuanRetur->ajukanBanyak(
+            $validated['no_transaksi'],
+            $validated['tindakan'],
+            $daftarBarang,
+            $request->user()->id,
+        );
+
+        $nomor = $daftarRetur->pluck('no_retur')->implode(', ');
+
+        return redirect()->route('kasir.retur.index')->with('status', "Retur {$nomor} ({$daftarRetur->count()} barang) sudah dikirim ke pemilik untuk disetujui.");
     }
 }

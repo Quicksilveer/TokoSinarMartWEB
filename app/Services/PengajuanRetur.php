@@ -6,6 +6,7 @@ use App\Enums\StatusTransaksi;
 use App\Enums\StatusVerifikasi;
 use App\Models\Retur;
 use App\Models\Transaksi;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -15,6 +16,25 @@ use Illuminate\Validation\ValidationException;
  */
 class PengajuanRetur
 {
+    /**
+     * Retur beberapa barang dari satu struk sekaligus. Semua berhasil atau semua batal.
+     *
+     * @param  list<array{kode_barang: string, jumlah: int, alasan: string, layak_jual: bool}>  $daftarBarang
+     * @return Collection<int, Retur>
+     */
+    public function ajukanBanyak(string $noTransaksi, string $tindakan, array $daftarBarang, ?int $diajukanOleh = null): Collection
+    {
+        return DB::transaction(fn (): Collection => collect($daftarBarang)->map(fn (array $barang): Retur => $this->ajukan([
+            'no_transaksi' => $noTransaksi,
+            'kode_barang' => $barang['kode_barang'],
+            'jumlah' => $barang['jumlah'],
+            'alasan' => $barang['alasan'],
+            'tindakan' => $tindakan,
+            'layak_jual' => $barang['layak_jual'],
+            'diajukan_oleh' => $diajukanOleh,
+        ])));
+    }
+
     /**
      * @param  array{no_transaksi: string, kode_barang: string, jumlah: int, alasan: string, tindakan: string, layak_jual: bool, diajukan_oleh?: int}  $data
      */
