@@ -73,9 +73,9 @@ class PersetujuanRetur
             }
 
             if ($retur->tindakan === 'uang_kembali' && $retur->nilai_pengembalian > 0 && $retur->diajukan_oleh) {
-                $shiftKasir = Shift::query()->where('kasir_id', $retur->diajukan_oleh)->whereNull('waktu_tutup')->latest('waktu_buka')->first();
+                $shiftKasir = $this->shiftUntukPengembalian($retur);
 
-                $shiftKasir?->pengeluaranKas()->create([
+                $shiftKasir->pengeluaranKas()->create([
                     'nominal' => $retur->nilai_pengembalian,
                     'keperluan' => "Uang kembali retur {$retur->no_retur}",
                     'status' => StatusVerifikasi::Disetujui,
@@ -135,6 +135,26 @@ class PersetujuanRetur
                 $alasan,
             );
         });
+    }
+
+    /**
+     * Uang kembali dibayar dari laci yang sedang dipakai: shift kasir pengaju jika masih buka,
+     * kalau tidak, shift kasir lain yang sedang buka. Tanpa shift buka, persetujuan ditolak
+     * agar pengembalian uang tidak hilang dari catatan kas.
+     */
+    private function shiftUntukPengembalian(Retur $retur): Shift
+    {
+        $shiftBuka = Shift::query()->whereNull('waktu_tutup')->latest('waktu_buka');
+
+        $shift = (clone $shiftBuka)->where('kasir_id', $retur->diajukan_oleh)->first() ?? $shiftBuka->first();
+
+        if (! $shift) {
+            throw ValidationException::withMessages([
+                'retur' => 'Tidak ada shift kasir yang sedang buka. Uang kembali harus dicatat sebagai kas keluar, jadi buka shift dulu sebelum menyetujui retur ini.',
+            ]);
+        }
+
+        return $shift;
     }
 
     private function pastikanMasihMenunggu(Retur $retur): void

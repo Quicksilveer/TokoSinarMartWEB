@@ -74,13 +74,13 @@ class Transaksi extends Model
     }
 
     /**
-     * Sidik jari isi transaksi untuk mendeteksi kiriman ganda.
+     * Sidik jari isi transaksi (barang, total, dan metode bayar) untuk mendeteksi kiriman ganda.
      */
     public function sidikJari(): string
     {
         return $this->detail
             ->sortBy('kode_barang')
             ->map(fn (DetailTransaksi $detail): string => "{$detail->kode_barang}x{$detail->jumlah}@{$detail->harga_satuan}")
-            ->implode('|').'#'.$this->total;
+            ->implode('|').'#'.$this->total.'#'.$this->metode_bayar?->value;
     }
 }

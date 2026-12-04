@@ -350,6 +350,7 @@ test('Diagram aktivitas retur: tukar barang rusak mengurangi stok untuk barang p
 
 test('UAT 24: retur 3 barang dari satu struk bisa disetujui pemilik sekaligus', function () {
     $this->travelTo('2026-12-06 10:00:00');
+    $this->actingAs($this->kasir)->post(route('kasir.shift.buka'), ['jenis_shift' => 1, 'modal_awal' => 200_000]);
     $detail = Transaksi::firstWhere('no_transaksi', 'TRX-20261205-0007')->detail->take(3);
 
     $this->actingAs($this->kasir)->post(route('kasir.retur.store'), [
@@ -362,7 +363,8 @@ test('UAT 24: retur 3 barang dari satu struk bisa disetujui pemilik sekaligus', 
     $this->actingAs($this->owner)->get(route('retur.show', $retur))->assertOk()->assertSee('Setujui semua');
     $this->actingAs($this->owner)->post(route('retur.setujui-semua', $retur))->assertSessionHasNoErrors();
 
-    expect(Retur::where('transaksi_id', $retur->transaksi_id)->where('status', StatusVerifikasi::Menunggu)->count())->toBe(0);
+    expect(Retur::where('transaksi_id', $retur->transaksi_id)->where('status', StatusVerifikasi::Menunggu)->count())->toBe(0)
+        ->and(PengeluaranKas::where('keperluan', 'like', 'Uang kembali retur%')->count())->toBe(3);
 
     $this->actingAs($this->kasir)->post(route('retur.setujui-semua', $retur))->assertForbidden();
 });

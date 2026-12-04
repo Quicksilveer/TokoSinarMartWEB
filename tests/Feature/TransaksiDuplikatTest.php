@@ -4,6 +4,8 @@ use App\Enums\StatusTransaksi;
 use App\Models\JejakPerubahan;
 use App\Models\Transaksi;
 use App\Models\User;
+use App\Services\DeteksiDuplikat;
+use Illuminate\Support\Facades\DB;
 
 test('transaksi 0008 ditandai diduga duplikat dari 0007', function () {
     $this->seed();
@@ -67,4 +69,25 @@ test('transaksi yang ditandai duplikat tidak dihitung di dashboard', function ()
         ->get(route('dashboard', ['tanggal' => '2026-12-05']))
         ->assertSee('Rp113.050')
         ->assertDontSee('Rp226.100');
+});
+
+test('transaksi dengan isi sama tetapi metode bayar berbeda tidak dianggap duplikat', function () {
+    $this->seed();
+    DB::table('transaksi')->where('no_transaksi', 'TRX-20261205-0008')->update(['metode_bayar' => 'qris']);
+
+    $this->actingAs(User::firstWhere('username', 'owner'))
+        ->get(route('transaksi.index', ['hanya_duplikat' => 1]))
+        ->assertOk()
+        ->assertDontSee('TRX-20261205-0008');
+});
+
+test('transaksi dengan waktu sama ditandai berurutan menurut id', function () {
+    $this->seed();
+    $asli = Transaksi::firstWhere('no_transaksi', 'TRX-20261205-0007');
+    DB::table('transaksi')->where('no_transaksi', 'TRX-20261205-0008')->update(['waktu' => $asli->waktu]);
+
+    $tersangka = app(DeteksiDuplikat::class)->temukan(Transaksi::with('detail')->where('shift_id', $asli->shift_id)->get()->reverse());
+
+    expect($tersangka->keys()->all())->toBe([Transaksi::firstWhere('no_transaksi', 'TRX-20261205-0008')->id])
+        ->and($tersangka->first()->no_transaksi)->toBe('TRX-20261205-0007');
 });

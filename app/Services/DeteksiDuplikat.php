@@ -24,7 +24,7 @@ class DeteksiDuplikat
         $tersangka = collect();
 
         $daftarTransaksi
-            ->sortBy('waktu')
+            ->sortBy([['waktu', 'asc'], ['id', 'asc']])
             ->groupBy(fn (Transaksi $transaksi): string => $transaksi->shift_id.'|'.$transaksi->sidikJari())
             ->each(function (Collection $kelompok) use ($tersangka): void {
                 $sebelumnya = null;
