@@ -53,6 +53,25 @@ class PersetujuanRetur
                 ]);
             }
 
+            if ($retur->tindakan === 'tukar_barang') {
+                $barang->refresh();
+
+                if ($barang->stok < $retur->jumlah) {
+                    throw ValidationException::withMessages([
+                        'retur' => "Stok {$barang->nama} tidak cukup untuk barang pengganti (sisa {$barang->stok}).",
+                    ]);
+                }
+
+                $stokLama = $barang->stok;
+                $barang->decrement('stok', $retur->jumlah);
+
+                JejakPerubahan::catat('barang', 'kurangi_stok_tukar_retur',
+                    ['kode' => $barang->kode, 'stok' => $stokLama],
+                    ['kode' => $barang->kode, 'stok' => $barang->stok],
+                    "Barang pengganti retur {$retur->no_retur}",
+                );
+            }
+
             if ($retur->tindakan === 'uang_kembali' && $retur->nilai_pengembalian > 0 && $retur->diajukan_oleh) {
                 $shiftKasir = Shift::query()->where('kasir_id', $retur->diajukan_oleh)->whereNull('waktu_tutup')->latest('waktu_buka')->first();
 
@@ -77,6 +96,24 @@ class PersetujuanRetur
                 ['no_retur' => $retur->no_retur, 'status' => StatusVerifikasi::Disetujui->value, 'layak_jual' => $layakJual, 'nilai_pengembalian' => $retur->nilai_pengembalian],
                 $catatan,
             );
+        });
+    }
+
+    /**
+     * Setujui sekaligus semua retur yang masih menunggu dari struk yang sama, memakai kondisi
+     * barang yang dicatat kasir. Semua berhasil atau semua batal.
+     */
+    public function setujuiSemuaDariStruk(Retur $retur, User $pemilik, ?string $catatan = null): int
+    {
+        return DB::transaction(function () use ($retur, $pemilik, $catatan): int {
+            $daftarRetur = Retur::query()
+                ->where('transaksi_id', $retur->transaksi_id)
+                ->where('status', StatusVerifikasi::Menunggu)
+                ->get();
+
+            $daftarRetur->each(fn (Retur $item) => $this->setujui($item, $pemilik, $item->layak_jual, $catatan));
+
+            return $daftarRetur->count();
         });
     }
 

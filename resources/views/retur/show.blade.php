@@ -21,6 +21,29 @@
 
             <p class="text-xs text-neutral-500">Uang kembali dihitung dari harga barang setelah diskon belanja. Contoh: Rp5.000 dengan diskon 5% jadi Rp4.750.</p>
 
+            @if ($returSeStruk->count() > 1)
+                <div class="space-y-2">
+                    <h2 class="font-semibold text-neutral-900">Semua barang retur dari struk ini ({{ $returSeStruk->count() }})</h2>
+                    <div class="overflow-x-auto">
+                        <table class="tabel">
+                            <thead><tr><th>No. retur</th><th>Barang</th><th class="text-right">Jumlah</th><th>Kondisi</th><th class="text-right">Pengembalian</th><th>Status</th></tr></thead>
+                            <tbody class="divide-y divide-neutral-100">
+                                @foreach ($returSeStruk as $item)
+                                    <tr @class(['bg-neutral-50' => $item->is($retur)])>
+                                        <td><a class="underline" href="{{ route('retur.show', $item) }}">{{ $item->no_retur }}</a></td>
+                                        <td>{{ $item->barang->nama }}</td>
+                                        <td class="text-right tabular-nums">{{ $item->jumlah }}</td>
+                                        <td>{{ $item->layak_jual ? 'Layak jual' : 'Rusak' }}</td>
+                                        <td class="text-right tabular-nums">@rupiah($item->nilai_pengembalian)</td>
+                                        <td><x-status-verifikasi :status="$item->status" /></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
+
             @if ($retur->penyetuju)
                 <p class="text-sm">Diproses oleh <strong>{{ $retur->penyetuju->nama }}</strong> {{ $retur->disetujui_pada ? 'pada '.$retur->disetujui_pada->format('d/m/Y H:i') : '' }}.</p>
             @endif
@@ -28,6 +51,16 @@
 
         @if ($retur->isMenunggu())
             <section class="space-y-4">
+                @if ($returSeStruk->filter->isMenunggu()->count() > 1)
+                    <form method="POST" action="{{ route('retur.setujui-semua', $retur) }}" class="kartu space-y-3">
+                        @csrf
+                        <h2 class="font-semibold text-neutral-900">Setujui semua ({{ $returSeStruk->filter->isMenunggu()->count() }} barang)</h2>
+                        <p class="text-sm text-neutral-600">Semua barang retur dari struk ini disetujui sekaligus sesuai kondisi yang dicatat kasir.</p>
+                        <label for="catatan_semua" class="label">Catatan (opsional)</label>
+                        <input id="catatan_semua" name="catatan" class="isian">
+                        <button class="tombol tombol-hijau">Setujui semua</button>
+                    </form>
+                @endif
                 <form method="POST" action="{{ route('retur.setujui', $retur) }}" class="kartu space-y-3">
                     @csrf
                     <h2 class="font-semibold text-neutral-900">Setujui retur</h2>

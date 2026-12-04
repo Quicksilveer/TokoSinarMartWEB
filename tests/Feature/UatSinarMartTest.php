@@ -219,7 +219,7 @@ test('UAT 23: kiriman ulang dengan kunci idempoten sama hanya tersimpan sekali (
 });
 
 test('UAT 24: retur dengan struk dalam 2 hari diterima, hari ke-3 atau tanpa struk ditolak', function () {
-    $data = ['no_transaksi' => 'TRX-20261205-0007', 'kode_barang' => 'B002', 'jumlah' => 1, 'alasan' => 'rusak', 'tindakan' => 'uang_kembali', 'layak_jual' => 0];
+    $data = ['no_transaksi' => 'TRX-20261205-0007', 'tindakan' => 'uang_kembali', 'barang' => [['kode_barang' => 'B002', 'jumlah' => 1, 'alasan' => 'rusak', 'layak_jual' => 0]]];
 
     $this->travelTo('2026-12-06 10:00:00');
     $this->actingAs($this->kasir)->post(route('kasir.retur.store'), $data)->assertSessionHasNoErrors();
@@ -229,6 +229,26 @@ test('UAT 24: retur dengan struk dalam 2 hari diterima, hari ke-3 atau tanpa str
 
     $this->travelTo('2026-12-08 08:00:00');
     $this->actingAs($this->kasir)->post(route('kasir.retur.store'), $data)->assertSessionHasErrors('no_transaksi');
+});
+
+test('UAT 24: satu struk bisa diretur beberapa barang sekaligus', function () {
+    $this->travelTo('2026-12-06 10:00:00');
+    $jumlahAwal = Retur::count();
+    $detail = Transaksi::firstWhere('no_transaksi', 'TRX-20261205-0007')->detail;
+
+    $barang = $detail->map(fn ($d) => ['kode_barang' => $d->kode_barang, 'jumlah' => 1, 'alasan' => 'salah_beli', 'layak_jual' => 1])->all();
+    $barang[] = ['kode_barang' => $detail->first()->kode_barang, 'jumlah' => 0, 'alasan' => 'rusak', 'layak_jual' => 0];
+
+    $this->actingAs($this->kasir)->post(route('kasir.retur.store'), [
+        'no_transaksi' => 'TRX-20261205-0007', 'tindakan' => 'uang_kembali', 'barang' => $barang,
+    ])->assertSessionHasNoErrors();
+
+    expect(Retur::count())->toBe($jumlahAwal + $detail->count());
+
+    $this->actingAs($this->kasir)->post(route('kasir.retur.store'), [
+        'no_transaksi' => 'TRX-20261205-0007', 'tindakan' => 'uang_kembali',
+        'barang' => [['kode_barang' => 'B002', 'jumlah' => 0, 'alasan' => 'rusak', 'layak_jual' => 0]],
+    ])->assertSessionHasErrors('barang');
 });
 
 test('UAT 26: tutup shift merekap penjualan, menghitung selisih, dan mengunci shift', function () {
@@ -301,7 +321,8 @@ test('Diagram aktivitas retur: uang kembali yang disetujui tercatat sebagai kas 
     $this->travelTo('2026-12-06 10:00:00');
     $this->actingAs($this->kasir)->post(route('kasir.shift.buka'), ['jenis_shift' => 1, 'modal_awal' => 200_000]);
     $this->actingAs($this->kasir)->post(route('kasir.retur.store'), [
-        'no_transaksi' => 'TRX-20261205-0007', 'kode_barang' => 'B003', 'jumlah' => 1, 'alasan' => 'rusak', 'tindakan' => 'uang_kembali', 'layak_jual' => 0,
+        'no_transaksi' => 'TRX-20261205-0007', 'tindakan' => 'uang_kembali',
+        'barang' => [['kode_barang' => 'B003', 'jumlah' => 1, 'alasan' => 'rusak', 'layak_jual' => 0]],
     ]);
 
     $this->actingAs($this->owner)->post(route('retur.setujui', Retur::latest('id')->first()), ['layak_jual' => 0]);
@@ -311,6 +332,39 @@ test('Diagram aktivitas retur: uang kembali yang disetujui tercatat sebagai kas 
 
     $this->actingAs($this->kasir)->post(route('kasir.shift.tutup'), ['uang_fisik' => 195_250]);
     expect($shift->fresh()->selisih)->toBe(0);
+});
+
+test('Diagram aktivitas retur: tukar barang rusak mengurangi stok untuk barang pengganti', function () {
+    $this->travelTo('2026-12-06 10:00:00');
+    $stokAwal = Barang::find('B003')->stok;
+
+    $this->actingAs($this->kasir)->post(route('kasir.retur.store'), [
+        'no_transaksi' => 'TRX-20261205-0007', 'tindakan' => 'tukar_barang',
+        'barang' => [['kode_barang' => 'B003', 'jumlah' => 1, 'alasan' => 'rusak', 'layak_jual' => 0]],
+    ])->assertSessionHasNoErrors();
+
+    $this->actingAs($this->owner)->post(route('retur.setujui', Retur::latest('id')->first()), ['layak_jual' => 0])->assertSessionHasNoErrors();
+
+    expect(Barang::find('B003')->stok)->toBe($stokAwal - 1);
+});
+
+test('UAT 24: retur 3 barang dari satu struk bisa disetujui pemilik sekaligus', function () {
+    $this->travelTo('2026-12-06 10:00:00');
+    $detail = Transaksi::firstWhere('no_transaksi', 'TRX-20261205-0007')->detail->take(3);
+
+    $this->actingAs($this->kasir)->post(route('kasir.retur.store'), [
+        'no_transaksi' => 'TRX-20261205-0007', 'tindakan' => 'uang_kembali',
+        'barang' => $detail->map(fn ($d) => ['kode_barang' => $d->kode_barang, 'jumlah' => 1, 'alasan' => 'rusak', 'layak_jual' => 0])->all(),
+    ])->assertSessionHasNoErrors();
+
+    $retur = Retur::where('status', StatusVerifikasi::Menunggu)->latest('id')->first();
+
+    $this->actingAs($this->owner)->get(route('retur.show', $retur))->assertOk()->assertSee('Setujui semua');
+    $this->actingAs($this->owner)->post(route('retur.setujui-semua', $retur))->assertSessionHasNoErrors();
+
+    expect(Retur::where('transaksi_id', $retur->transaksi_id)->where('status', StatusVerifikasi::Menunggu)->count())->toBe(0);
+
+    $this->actingAs($this->kasir)->post(route('retur.setujui-semua', $retur))->assertForbidden();
 });
 
 test('Diagram aktivitas kirim ulang: server memakai nomor transaksi dari kasir', function () {

@@ -88,6 +88,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/retur', [ReturController::class, 'index'])->name('retur.index');
         Route::get('/retur/{retur}', [ReturController::class, 'show'])->name('retur.show');
         Route::post('/retur/{retur}/setujui', [ReturController::class, 'setujui'])->name('retur.setujui');
+        Route::post('/retur/{retur}/setujui-semua', [ReturController::class, 'setujuiSemua'])->name('retur.setujui-semua');
         Route::post('/retur/{retur}/tolak', [ReturController::class, 'tolak'])->name('retur.tolak');
 
         Route::get('/shift', [ShiftController::class, 'index'])->name('shift.index');
