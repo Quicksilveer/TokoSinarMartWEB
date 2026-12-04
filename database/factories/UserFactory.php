@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\Peran;
+use App\Models\Pemasok;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -48,6 +49,14 @@ class UserFactory extends Factory
     public function kasir(): static
     {
         return $this->state(['peran' => Peran::Kasir]);
+    }
+
+    public function pemasok(?int $pemasokId = null): static
+    {
+        return $this->state(fn (): array => [
+            'peran' => Peran::Pemasok,
+            'pemasok_id' => $pemasokId ?? Pemasok::query()->create(['nama' => fake()->company(), 'kontak' => fake()->phoneNumber()])->id,
+        ]);
     }
 
     public function nonaktif(): static

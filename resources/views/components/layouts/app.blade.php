@@ -5,6 +5,7 @@
     $peran = $pengguna->peran->value;
     $menu = [
         ['Beranda', 'dashboard', ['pemilik', 'admin_gudang', 'kasir']],
+        ['Pesanan, Barang Masuk & Utang', 'pemasok.beranda', ['pemasok']],
         ['Shift Saya', 'kasir.shift', ['kasir']],
         ['Jualan', 'kasir.transaksi.create', ['kasir']],
         ['Riwayat Jualan', 'kasir.transaksi.index', ['kasir']],

@@ -9,6 +9,7 @@ use App\Http\Controllers\Kasir\ShiftKasirController;
 use App\Http\Controllers\Kasir\TransaksiKasirController;
 use App\Http\Controllers\KerugianController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\Pemasok\PortalPemasokController;
 use App\Http\Controllers\PenerimaanController;
 use App\Http\Controllers\PengeluaranKasController;
 use App\Http\Controllers\PesananPembelianController;
@@ -49,6 +50,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/kasir/transaksi/{transaksi}/struk', [TransaksiKasirController::class, 'struk'])
         ->middleware('peran:kasir,pemilik')
         ->name('kasir.transaksi.struk');
+
+    /* Pemasok: hanya pesanan restok, penerimaan, dan utang miliknya sendiri. */
+    Route::middleware('peran:pemasok')->prefix('pemasok')->name('pemasok.')->group(function () {
+        Route::get('/', [PortalPemasokController::class, 'index'])->name('beranda');
+        Route::get('/pesanan/{pesanan}', [PortalPemasokController::class, 'pesanan'])->name('pesanan');
+        Route::get('/penerimaan/{penerimaan}', [PortalPemasokController::class, 'penerimaan'])->name('penerimaan');
+    });
 
     /* Admin Gudang & Pemilik: barang, stok, pengadaan (PO), penerimaan barang, utang dagang. */
     Route::middleware('peran:admin_gudang,pemilik')->group(function () {

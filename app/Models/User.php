@@ -8,15 +8,17 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * Pengguna aplikasi (tabel `pengguna`): pemilik, kasir, atau admin gudang.
+ * Pengguna aplikasi (tabel `pengguna`): pemilik, kasir, admin gudang, atau pemasok.
+ * Akun pemasok terhubung ke satu baris `pemasok` lewat `pemasok_id`.
  */
 #[Table('pengguna')]
-#[Fillable(['nama', 'username', 'password_hash', 'peran', 'aktif'])]
+#[Fillable(['nama', 'username', 'password_hash', 'peran', 'aktif', 'pemasok_id'])]
 #[Hidden(['password_hash', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -60,5 +62,15 @@ class User extends Authenticatable
     public function shift(): HasMany
     {
         return $this->hasMany(Shift::class, 'kasir_id');
+    }
+
+    /**
+     * Pemasok yang diwakili akun ini (hanya untuk peran pemasok).
+     *
+     * @return BelongsTo<Pemasok, $this>
+     */
+    public function pemasok(): BelongsTo
+    {
+        return $this->belongsTo(Pemasok::class, 'pemasok_id');
     }
 }

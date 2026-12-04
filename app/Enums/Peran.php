@@ -7,6 +7,7 @@ enum Peran: string
     case Pemilik = 'pemilik';
     case Kasir = 'kasir';
     case AdminGudang = 'admin_gudang';
+    case Pemasok = 'pemasok';
 
     public function label(): string
     {
@@ -14,6 +15,7 @@ enum Peran: string
             self::Pemilik => 'Pemilik',
             self::Kasir => 'Kasir',
             self::AdminGudang => 'Admin Gudang',
+            self::Pemasok => 'Pemasok',
         };
     }
 }

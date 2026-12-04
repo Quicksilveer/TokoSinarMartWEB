@@ -4,7 +4,7 @@ Aplikasi web untuk Toko Sinar Mart (usaha fiktif). Isinya: data barang dan harga
 
 - **Framework:** Laravel 13 (PHP 8.3+), pola MVC, Blade template, Tailwind CSS 4
 - **Basis data:** MySQL/MariaDB XAMPP, database `sinar_mart`, dipakai **bersama aplikasi kasir desktop**. Uji otomatis memakai SQLite in-memory.
-- **Pengujian:** Pest, 78 kasus uji otomatis, dipetakan ke Lembar UAT kolom *Website (Pemweb 2)*
+- **Pengujian:** Pest, 82 kasus uji otomatis, dipetakan ke Lembar UAT kolom *Website (Pemweb 2)*
 
 ---
 
@@ -47,24 +47,27 @@ Isi `.env` untuk XAMPP: `DB_CONNECTION=mysql`, `DB_DATABASE=sinar_mart`, `DB_USE
 | Pemilik | `pemilik` | password aplikasi desktop | akun desktop |
 | Kasir (Rina) | `rina` | password aplikasi desktop | akun desktop |
 | Admin Gudang | `admin_gudang` | password aplikasi desktop | akun desktop |
+| Pemasok (CV Tirta Makmur) | `pemasok1` | `password` | akun web, khusus website |
+| Pemasok (UD Sembako Makmur) | `pemasok2` | `password` | akun web, untuk uji pembatasan antarpemasok |
 
 > Data kejadian bertanggal **5-6 Desember 2026**. Di dashboard owner, pilih tanggal `2026-12-05`, atau klik tautan "lihat tanggal transaksi terakhir".
 
 ## 3. Matriks peran-fitur (aturan bisnis 10)
 
-| Fitur | Pemilik | Admin Gudang | Kasir |
-|---|:---:|:---:|:---:|
-| Login / logout | ✔ | ✔ | ✔ |
-| Buka / tutup shift, transaksi penjualan, cetak struk |, | ✘ | ✔ |
-| Ajukan retur pelanggan (dengan struk, ≤ 2 hari) |, | ✘ | ✔ |
-| Tambah / ubah / nonaktifkan barang | ✔ | ✔ | ✘ |
-| Menetapkan harga jual & stok minimum, menyetujui harga jual < beli | ✔ | ✘ | ✘ |
-| Stok + peringatan stok menipis | ✔ | ✔ | ✘ |
-| Pesanan pembelian (PO), penerimaan barang, utang dagang, retur pemasok | ✔ | ✔ | ✘ |
-| Verifikasi penerimaan (setujui/tolak) | ✔ | ✘ | ✘ |
-| Status transaksi & tandai duplikat | ✔ | ✘ | ✘ |
-| Persetujuan retur & pengeluaran kas | ✔ | ✘ | ✘ |
-| Ringkasan tutup shift, laporan & laba kotor, jejak perubahan | ✔ | ✘ | ✘ |
+| Fitur | Pemilik | Admin Gudang | Kasir | Pemasok |
+|---|:---:|:---:|:---:|:---:|
+| Login / logout | ✔ | ✔ | ✔ | ✔ |
+| Buka / tutup shift, transaksi penjualan, cetak struk |, | ✘ | ✔ | ✘ |
+| Ajukan retur pelanggan (dengan struk, ≤ 2 hari) |, | ✘ | ✔ | ✘ |
+| Tambah / ubah / nonaktifkan barang | ✔ | ✔ | ✘ | ✘ |
+| Menetapkan harga jual & stok minimum, menyetujui harga jual < beli | ✔ | ✘ | ✘ | ✘ |
+| Stok + peringatan stok menipis | ✔ | ✔ | ✘ | ✘ |
+| Pesanan pembelian (PO), penerimaan barang, utang dagang, retur pemasok | ✔ | ✔ | ✘ | ✘ |
+| Verifikasi penerimaan (setujui/tolak) | ✔ | ✘ | ✘ | ✘ |
+| Status transaksi & tandai duplikat | ✔ | ✘ | ✘ | ✘ |
+| Persetujuan retur & pengeluaran kas | ✔ | ✘ | ✘ | ✘ |
+| Ringkasan tutup shift, laporan & laba kotor, jejak perubahan | ✔ | ✘ | ✘ | ✘ |
+| Lihat pesanan restok, status penerimaan, dan utang/lunas **milik sendiri** (`/pemasok`) | ✘ | ✘ | ✘ | ✔ |
 
 Hak akses diterapkan oleh middleware `peran` (`app/Http/Middleware/PastikanPeran.php`). Jika akses ditolak, muncul halaman **403** dengan pesan *"Akses Ditolak: Anda tidak memiliki wewenang untuk membuka modul ini"*.
 

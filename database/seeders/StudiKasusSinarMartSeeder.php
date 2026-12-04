@@ -97,6 +97,9 @@ class StudiKasusSinarMartSeeder extends Seeder
             'status' => StatusVerifikasi::Menunggu,
             'created_at' => Carbon::parse('2026-12-06 10:15:00'),
         ]);
+
+        /* Akun pemasok1 & pemasok2 (khusus website). */
+        $this->call(DataPendukungWebSeeder::class);
     }
 
     private function buatBarang(): void

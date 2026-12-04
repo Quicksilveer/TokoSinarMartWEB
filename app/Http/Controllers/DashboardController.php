@@ -11,15 +11,20 @@ use App\Models\Shift;
 use App\Models\Transaksi;
 use App\Services\DeteksiDuplikat;
 use App\Services\LaporanPenjualan;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, LaporanPenjualan $laporan, DeteksiDuplikat $deteksiDuplikat): View
+    public function __invoke(Request $request, LaporanPenjualan $laporan, DeteksiDuplikat $deteksiDuplikat): View|RedirectResponse
     {
         $pengguna = $request->user();
+
+        if ($pengguna->peran === Peran::Pemasok) {
+            return redirect()->route('pemasok.beranda');
+        }
 
         if ($pengguna->peran === Peran::Kasir) {
             return view('dashboard.kasir', [
