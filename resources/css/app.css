@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: Arial, Helvetica, sans-serif;
+    --color-utama: #000000;
+    --color-aksen: #000000;
+    --color-aksen-muda: #f5f5f5;
+    --color-garis: #a3a3a3;
+    --color-latar: #ffffff;
+    --color-merek-500: #000000;
+}
+
+@layer base {
+    button,
+    summary,
+    a {
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 2px solid #000000;
+        outline-offset: 2px;
+    }
+}
+
+@layer components {
+    .kartu {
+        @apply border border-garis bg-white p-4;
+    }
+
+    .tombol {
+        @apply inline-block rounded px-4 py-2 text-center text-sm disabled:opacity-50;
+    }
+
+    .tombol-utama {
+        @apply bg-black text-white hover:bg-neutral-800;
+    }
+
+    .tombol-sekunder {
+        @apply border border-neutral-400 bg-white text-neutral-800 hover:bg-neutral-100;
+    }
+
+    .tombol-hijau {
+        @apply bg-black text-white hover:bg-neutral-800;
+    }
+
+    .tombol-merah {
+        @apply border-2 border-black bg-white font-bold text-black hover:bg-neutral-100;
+    }
+
+    .label {
+        @apply mb-1 block text-sm font-bold;
+    }
+
+    .isian {
+        @apply block w-full rounded border border-neutral-400 bg-white px-2 py-1.5 text-sm;
+    }
+
+    .tabel {
+        @apply w-full border-collapse text-sm;
+    }
+
+    .tabel th {
+        @apply border border-garis bg-neutral-200 px-3 py-2 text-left font-bold;
+    }
+
+    .tabel td {
+        @apply border border-garis px-3 py-2 align-top;
+    }
+}
