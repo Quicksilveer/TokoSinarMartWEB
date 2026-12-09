@@ -104,10 +104,12 @@ POST /api/sinkron/transaksi
 Authorization: Basic base64(kasir1:password)
 Content-Type: application/json
 
-{ "kunci_idempoten": "desktop-rina-0007", "waktu": "2026-12-05 09:41:00",
+{ "kunci_idempoten": "desktop-rina-0101", "waktu": "<tanggal dan jam sekarang, contoh 2026-12-09 09:41:00>",
   "item": [{"kode_barang": "B001", "jumlah": 1}, {"kode_barang": "B002", "jumlah": 2}, {"kode_barang": "B003", "jumlah": 3}],
   "metode_bayar": "tunai", "nominal_bayar": 120000 }
 ```
+
+Syarat: `kasir1` harus punya shift yang sedang buka (buka dulu di `/kasir/shift`), dan `waktu` tidak boleh di masa depan. Pakai kunci baru untuk tiap transaksi; kunci `desktop-rina-0007` sudah terpakai oleh data contoh.
 
 Kiriman pertama dibalas `201` (`sudah_ada: false`). Kiriman ulang dengan kunci yang sama dibalas `200` (`sudah_ada: true`), dan transaksi **tidak** tersimpan dua kali (Bukti 2).
 

@@ -50,7 +50,7 @@
                 @forelse ($daftarUtang as $penerimaan)
                     <tr>
                         <td>{{ $penerimaan->no_faktur }}</td>
-                        <td class="text-right tabular-nums">@rupiah($penerimaan->detail->sum(fn ($d) => $d->jumlah_faktur * $d->hargaBeli()))</td>
+                        <td class="text-right tabular-nums">@rupiah($penerimaan->detail->sum(fn ($d) => $d->jumlah_baik * $d->hargaBeli()))</td>
                         <td>{{ $penerimaan->jatuh_tempo?->format('d/m/Y') ?? '-' }}</td>
                         <td>@include('pemasok._status-bayar')</td>
                     </tr>

@@ -28,6 +28,10 @@
                     @endforeach
                     <div class="flex justify-between py-2"><dt>Jumlah transaksi</dt><dd>{{ $ringkasan['jumlah_transaksi'] }}</dd></div>
                     <div class="flex justify-between py-2 font-semibold"><dt>Uang seharusnya (modal + tunai)</dt><dd class="tabular-nums">@rupiah($ringkasan['uang_seharusnya'])</dd></div>
+                    @if ($ringkasan['pengeluaran_disetujui'] > 0)
+                        <div class="flex justify-between py-2"><dt>Dikurangi uang keluar yang disetujui (termasuk retur)</dt><dd class="tabular-nums">−@rupiah($ringkasan['pengeluaran_disetujui'])</dd></div>
+                        <div class="flex justify-between py-2 font-semibold"><dt>Uang yang harus ada di laci</dt><dd class="tabular-nums">@rupiah($ringkasan['uang_seharusnya'] - $ringkasan['pengeluaran_disetujui'])</dd></div>
+                    @endif
                 </dl>
                 <a href="{{ route('kasir.transaksi.create') }}" class="tombol tombol-sekunder">Lanjut transaksi</a>
             </section>

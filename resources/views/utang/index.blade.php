@@ -1,17 +1,17 @@
 <x-layouts.app judul="Utang ke pemasok">
     @forelse ($perPemasok as $namaPemasok => $daftarUtang)
-        @php $sisa = $daftarUtang->whereNull('dibayar_pada')->sum(fn ($p) => $p->detail->sum(fn ($d) => $d->jumlah_faktur * $d->hargaBeli())); @endphp
+        @php $sisa = $daftarUtang->whereNull('dibayar_pada')->sum(fn ($p) => $p->detail->sum(fn ($d) => $d->jumlah_baik * $d->hargaBeli())); @endphp
         <section class="kartu overflow-x-auto p-0">
             <div class="flex items-center justify-between px-5 pt-5">
                 <h2 class="font-semibold text-neutral-900">{{ $namaPemasok }}</h2>
                 <span class="text-sm">Sisa utang: <strong>@rupiah($sisa)</strong></span>
             </div>
             <table class="tabel mt-3">
-                <thead><tr><th>No. faktur</th><th>Tanggal</th><th>Jatuh tempo</th><th class="text-right">Nilai faktur</th><th class="text-right">Klaim barang rusak</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>No. faktur</th><th>Tanggal</th><th>Jatuh tempo</th><th class="text-right">Nilai utang (barang baik)</th><th class="text-right">Klaim barang rusak</th><th>Status</th><th></th></tr></thead>
                 <tbody class="divide-y divide-neutral-100">
                     @foreach ($daftarUtang as $penerimaan)
                         @php
-                            $nilai = $penerimaan->detail->sum(fn ($d) => $d->jumlah_faktur * $d->hargaBeli());
+                            $nilai = $penerimaan->detail->sum(fn ($d) => $d->jumlah_baik * $d->hargaBeli());
                             $klaim = $penerimaan->detail->sum(fn ($d) => $d->jumlah_rusak * $d->hargaBeli());
                             $lewat = ! $penerimaan->dibayar_pada && $penerimaan->jatuh_tempo?->isPast();
                         @endphp

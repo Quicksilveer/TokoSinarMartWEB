@@ -144,6 +144,22 @@ test('UAT 13: utang dagang tanpa tanggal memakai jatuh tempo 30 hari dan tampil 
     $this->actingAs($this->gudang)->get(route('utang.index'))->assertSee('F-UTANG-1')->assertSee('Rp140.000');
 });
 
+test('nilai utang hanya menghitung barang baik, sama dengan aplikasi desktop', function () {
+    $this->actingAs($this->gudang)->post(route('penerimaan.store'), [
+        'no_faktur' => 'F-UTANG-2', 'pemasok_id' => 3, 'tanggal' => '2026-12-01', 'status_bayar' => 'utang',
+        'item' => [['kode_barang' => 'B005', 'jumlah_faktur' => 10, 'jumlah_baik' => 8, 'jumlah_rusak' => 2, 'catatan' => '2 bungkus sobek']],
+    ])->assertSessionHasNoErrors();
+
+    $this->actingAs($this->gudang)->get(route('utang.index'))
+        ->assertSee('F-UTANG-2')
+        ->assertSeeInOrder(['F-UTANG-2', 'Rp112.000', 'Rp28.000']);
+});
+
+test('pesan validasi tampil dalam bahasa Indonesia', function () {
+    $this->actingAs($this->kasir)->post(route('kasir.shift.buka'), ['jenis_shift' => 1])
+        ->assertSessionHasErrors(['modal_awal' => 'Modal awal wajib diisi.']);
+});
+
 test('UAT 14: kasir membuka shift dengan modal Rp200.000 dan tidak bisa membuka shift kedua', function () {
     $this->actingAs($this->kasir)->post(route('kasir.shift.buka'), ['jenis_shift' => 1, 'modal_awal' => 200_000])->assertSessionHasNoErrors();
     $this->actingAs($this->kasir)->post(route('kasir.shift.buka'), ['jenis_shift' => 2, 'modal_awal' => 100_000])->assertSessionHasErrors('jenis_shift');

@@ -78,13 +78,24 @@ class BarangController extends Controller
                 return;
             }
 
-            $nilaiLama = array_intersect_key($barang->getOriginal(), $perubahan);
+            $adaTriggerHarga = in_array(DB::getDriverName(), ['mysql', 'mariadb'], true);
 
-            if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            if ($adaTriggerHarga) {
                 DB::statement('SET @pengguna_id = ?, @alasan_ubah = ?', [$request->user()->id, $request->input('alasan')]);
             }
 
             $barang->save();
+
+            /* Di MySQL perubahan harga sudah dicatat trigger tg_barang_au, jadi tidak dicatat dua kali. */
+            if ($adaTriggerHarga) {
+                $perubahan = array_diff_key($perubahan, array_flip(['harga_beli', 'harga_jual']));
+            }
+
+            if ($perubahan === []) {
+                return;
+            }
+
+            $nilaiLama = array_intersect_key($barang->getOriginal(), $perubahan);
 
             JejakPerubahan::catat('barang', 'ubah', ['kode' => $barang->kode] + $nilaiLama, ['kode' => $barang->kode] + $perubahan, $request->input('alasan'));
         });
